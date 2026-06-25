@@ -1,0 +1,574 @@
+<!-- templates/movies/movie_detail.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - MovieMeter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        /* ============================================
+           GLOBAL RESET & BODY
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+        
+        /* ============================================
+           HEADER / NAVIGATION
+           ============================================ */
+        .header {
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+        }
+        
+        /* Search form in header */
+        .search-form {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 500px;
+            min-width: 200px;
+        }
+        
+        .search-form input {
+            flex: 1;
+            padding: 10px 18px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-form input::placeholder {
+            color: #888;
+        }
+        
+        .search-form input:focus {
+            outline: none;
+            border-color: #f7971e;
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .search-form button {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            border: none;
+            border-radius: 50px;
+            color: #1a1a2e;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .search-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(247, 151, 30, 0.3);
+        }
+        
+        /* ============================================
+           LOGOUT BUTTON
+           ============================================ */
+        .logout-form {
+            display: inline;
+            margin: 0;
+        }
+        .logout-form button {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.8);
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+        .logout-form button:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.6);
+            color: #fff;
+        }
+        
+        /* ============================================
+           MAIN CONTAINER
+           ============================================ */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        /* ============================================
+           MOVIE DETAIL CARD
+           ============================================ */
+        .movie-detail {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Poster styling */
+        .movie-poster {
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .movie-poster img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .movie-poster .fallback {
+            width: 100%;
+            height: 450px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+            font-size: 5rem;
+            color: #555;
+        }
+        
+        /* Movie info styling */
+        .movie-info h1 {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .movie-info .tagline {
+            color: #f7971e;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+        
+        /* Watchlist Actions */
+        .watchlist-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        .watchlist-actions .btn {
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .watchlist-actions .btn-warning {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+        }
+        
+        .watchlist-actions .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(247, 151, 30, 0.3);
+        }
+        
+        .watchlist-actions .btn-danger {
+            background: #dc3545;
+            color: #fff;
+        }
+        
+        .watchlist-actions .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .watchlist-actions .btn-outline-light {
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            background: transparent;
+        }
+        
+        .watchlist-actions .btn-outline-light:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .movie-info .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding: 15px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .movie-info .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #888;
+        }
+        
+        .movie-info .meta-item strong {
+            color: #fff;
+        }
+        
+        .movie-info .rating-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(247, 151, 30, 0.2);
+            border-radius: 50px;
+            color: #f7971e;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .movie-info .overview {
+            margin: 20px 0;
+            line-height: 1.8;
+            color: #ccc;
+        }
+        
+        .movie-info .genres {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .movie-info .genre-tag {
+            padding: 5px 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: #aaa;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Back link */
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: #f7971e;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            color: #ffd200;
+            transform: translateX(-5px);
+        }
+        
+        /* ============================================
+           SIMILAR MOVIES SECTION
+           ============================================ */
+        .similar-section {
+            margin-top: 50px;
+        }
+        
+        .similar-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+        
+        .similar-section h2 span {
+            color: #f7971e;
+            font-weight: 700;
+        }
+        
+        .similar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+        
+        .similar-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .similar-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(247, 151, 30, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .similar-card img {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+        }
+        
+        .similar-card .fallback {
+            width: 100%;
+            height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+            font-size: 3rem;
+            color: #555;
+        }
+        
+        .similar-card .info {
+            padding: 12px 15px;
+        }
+        
+        .similar-card .info h4 {
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .similar-card .info .year {
+            color: #888;
+            font-size: 0.8rem;
+        }
+        
+        .similar-card .info .rating {
+            color: #f7971e;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        /* ============================================
+           RESPONSIVE DESIGN
+           ============================================ */
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-form {
+                max-width: 100%;
+            }
+            .movie-detail {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            .movie-poster img,
+            .movie-poster .fallback {
+                max-height: 400px;
+            }
+            .movie-info h1 {
+                font-size: 1.8rem;
+            }
+            .similar-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================
+    HEADER
+    ============================================ -->
+    <header class="header">
+        <a href="/" class="logo">🎬 MovieMeter</a>
+        <form class="search-form" action="/search/" method="GET">
+            <input type="text" name="q" placeholder="Search movies..." required>
+            <button type="submit">Search</button>
+        </form>
+        <!-- Logout button for authenticated users -->
+        <div class="d-flex align-items-center">
+            {% if user.is_authenticated %}
+                <span class="navbar-text me-3">Welcome, {{ user.username }}</span>
+                <form method="POST" action="{% url 'admin:logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'admin:login' %}" class="btn btn-outline-light btn-sm">Login</a>
+            {% endif %}
+        </div>
+    </header>
+    
+    <!-- ============================================
+    MAIN CONTENT
+    ============================================ -->
+    <div class="container">
+        <!-- Back button -->
+        <a href="javascript:history.back()" class="back-link">← Back</a>
+        
+        <!-- Movie Detail -->
+        <div class="movie-detail">
+            <!-- Poster Column -->
+            <div class="movie-poster">
+                {% if movie.poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" 
+                         alt="{{ movie.title }}"
+                         onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'fallback\'>🎬</div>'">
+                {% else %}
+                    <div class="fallback">🎬</div>
+                {% endif %}
+            </div>
+            
+            <!-- Info Column -->
+            <div class="movie-info">
+                <h1>{{ movie.title }}</h1>
+                
+                <!-- ============================================
+                WATCHLIST ACTIONS - Add/Remove from Watchlist
+                ============================================ -->
+                <div class="watchlist-actions">
+                    {% if user.is_authenticated %}
+                        <!-- Check if movie is already in user's watchlist -->
+                        {% if movie in user.watchlist.all %}
+                            <!-- Remove from Watchlist button -->
+                            <form method="POST" action="{% url 'movies:remove_from_watchlist' movie.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-bookmark-dash"></i> Remove from Watchlist
+                                </button>
+                            </form>
+                        {% else %}
+                            <!-- Add to Watchlist button -->
+                            <form method="POST" action="{% url 'movies:add_to_watchlist' movie.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-bookmark-plus"></i> Add to Watchlist
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% else %}
+                        <!-- Prompt for login -->
+                        <a href="{% url 'admin:login' %}" class="btn btn-outline-light">
+                            <i class="bi bi-box-arrow-in-right"></i> Login to Add to Watchlist
+                        </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Meta information: Year, Runtime, Rating -->
+                <div class="meta">
+                    <span class="meta-item">
+                        <i class="bi bi-calendar3"></i>
+                        <strong>{{ movie.get_year_display }}</strong>
+                    </span>
+                    <span class="meta-item">
+                        <i class="bi bi-clock"></i>
+                        <strong>{% if movie.runtime %}{{ movie.runtime }}{% else %}N/A{% endif %} min</strong>
+                    </span>
+                    <span class="meta-item">
+                        <i class="bi bi-star-fill" style="color:#f7971e;"></i>
+                        <strong>{{ movie.rating|floatformat:1 }}/10</strong>
+                        <span style="color:#888; font-size:0.85rem;">({{ movie.vote_count }} votes)</span>
+                    </span>
+                </div>
+                
+                <!-- Rating Badge -->
+                <div class="rating-badge">⭐ {{ movie.rating|floatformat:1 }}/10</div>
+                
+                <!-- Genres -->
+                <div class="genres">
+                    {% for genre in movie.genres.all %}
+                        <span class="genre-tag">{{ genre.name }}</span>
+                    {% empty %}
+                        <span class="genre-tag">No genres</span>
+                    {% endfor %}
+                </div>
+                
+                <!-- Overview / Description -->
+                <div class="overview">
+                    <p>{{ movie.overview|default:"No overview available." }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ============================================
+        SIMILAR MOVIES
+        ============================================ -->
+        {% if similar_movies %}
+        <div class="similar-section">
+            <h2>🎬 Similar <span>Movies</span></h2>
+            <div class="similar-grid">
+                {% for similar in similar_movies %}
+                <!-- Similar movie card with data-url attribute for click navigation -->
+                <div class="similar-card" data-url="{% url 'movies:movie_detail' similar.id %}">
+                    {% if similar.poster_path %}
+                        <img src="https://image.tmdb.org/t/p/w200{{ similar.poster_path }}" 
+                             alt="{{ similar.title }}"
+                             onerror="this.style.display='none'; this.parentElement.querySelector('.fallback').style.display='flex'">
+                        <div class="fallback" style="display:none;">🎬</div>
+                    {% else %}
+                        <div class="fallback">🎬</div>
+                    {% endif %}
+                    <div class="info">
+                        <h4>{{ similar.title }}</h4>
+                        <span class="year">{{ similar.get_year_display }}</span>
+                        <span class="rating">⭐ {{ similar.rating|floatformat:1 }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ============================================
+    SCRIPTS - Working JavaScript (ES5 Compatible)
+    ============================================ -->
+    <script>
+        /**
+         * Movie Detail Page Script
+         * Handles click events for similar movie cards
+         */
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Movie detail page loaded');
+            
+            // Get all similar movie cards
+            var cards = document.querySelectorAll('.similar-card');
+            
+            // Add click event to each card
+            for (var i = 0; i < cards.length; i++) {
+                cards[i].addEventListener('click', function() {
+                    var url = this.getAttribute('data-url');
+                    if (url) {
+                        window.location.href = url;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

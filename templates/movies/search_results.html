@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - MovieMeter</title>
+    <style>
+        /* ============================================
+           GLOBAL STYLES
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+        
+        /* ============================================
+           HEADER
+           ============================================ */
+        .header {
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 500px;
+            min-width: 200px;
+        }
+        
+        .search-form input {
+            flex: 1;
+            padding: 10px 18px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-form input::placeholder {
+            color: #888;
+        }
+        
+        .search-form input:focus {
+            outline: none;
+            border-color: #f7971e;
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .search-form button {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            border: none;
+            border-radius: 50px;
+            color: #1a1a2e;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .search-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(247, 151, 30, 0.3);
+        }
+        
+        /* ============================================
+           CONTAINER
+           ============================================ */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        /* ============================================
+           RESULTS HEADER
+           ============================================ */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .results-header h1 {
+            font-size: 1.8rem;
+            font-weight: 300;
+        }
+        
+        .results-header h1 span {
+            font-weight: 700;
+            color: #f7971e;
+        }
+        
+        .results-count {
+            color: #888;
+            font-size: 0.95rem;
+        }
+        
+        /* ============================================
+           FILTERS BAR
+           ============================================ */
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            align-items: center;
+        }
+        
+        .filters-bar select {
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-width: 120px;
+        }
+        
+        .filters-bar select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        
+        .filters-bar select:focus {
+            outline: none;
+            border-color: #f7971e;
+        }
+        
+        /* Hidden filter form */
+        #filter-form {
+            display: none;
+        }
+        
+        /* ============================================
+           NO RESULTS
+           ============================================ */
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .no-results .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        
+        .no-results h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .no-results p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+        
+        /* ============================================
+           MOVIES GRID
+           ============================================ */
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 25px;
+        }
+        
+        .movie-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .movie-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(247, 151, 30, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .movie-poster {
+            width: 100%;
+            height: 320px;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .movie-poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .movie-poster .fallback {
+            font-size: 4rem;
+            color: #555;
+        }
+        
+        .movie-info {
+            padding: 15px 18px 18px;
+        }
+        
+        .movie-info h3 {
+            font-size: 1rem;
+            margin-bottom: 4px;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .movie-info .year {
+            color: #888;
+            font-size: 0.85rem;
+        }
+        
+        .movie-info .rating {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 3px 12px;
+            background: rgba(247, 151, 30, 0.2);
+            border-radius: 50px;
+            color: #f7971e;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .movie-info .no-rating {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 3px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50px;
+            color: #666;
+            font-size: 0.8rem;
+        }
+        
+        /* ============================================
+           PAGINATION
+           ============================================ */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .pagination a, .pagination span {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .pagination a:hover {
+            background: rgba(247, 151, 30, 0.2);
+            border-color: #f7971e;
+        }
+        
+        .pagination .active {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+            border-color: #f7971e;
+            font-weight: 600;
+        }
+        
+        .pagination .disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        /* ============================================
+           BACK LINK
+           ============================================ */
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: #f7971e;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            color: #ffd200;
+            transform: translateX(5px);
+        }
+        
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-form {
+                max-width: 100%;
+            }
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 15px;
+            }
+            .movie-poster {
+                height: 240px;
+            }
+            .results-header h1 {
+                font-size: 1.3rem;
+            }
+            .filters-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filters-bar select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================
+    HEADER
+    ============================================ -->
+    <header class="header">
+        <a href="/" class="logo">🎬 MovieMeter</a>
+        <form class="search-form" action="/search/" method="GET">
+            <input type="text" name="q" placeholder="Search movies..." value="{{ query|default:'' }}" required>
+            <button type="submit">Search</button>
+        </form>
+    </header>
+    
+    <!-- ============================================
+    MAIN CONTENT
+    ============================================ -->
+    <div class="container">
+        <!-- Results Header -->
+        <div class="results-header">
+            <h1>Results for "<span>{{ query|default:'...' }}</span>"</h1>
+            <!-- ✅ FIXED: total_results directly from views.py -->
+            <span class="results-count">{{ total_results|default:0 }} movies found</span>
+        </div>
+        
+        <!-- Filters -->
+        <div class="filters-bar">
+            <select name="genre" form="filter-form" onchange="document.getElementById('filter-form').submit();">
+                <option value="">All Genres</option>
+                {% for genre in genres %}
+                    <option value="{{ genre.id }}" {% if selected_genre == genre.id|stringformat:"s" %}selected{% endif %}>
+                        {{ genre.name }}
+                    </option>
+                {% endfor %}
+            </select>
+            
+            <select name="year" form="filter-form" onchange="document.getElementById('filter-form').submit();">
+                <option value="">All Years</option>
+                {% for year in years %}
+                    <option value="{{ year.year }}" {% if selected_year == year.year|stringformat:"s" %}selected{% endif %}>
+                        {{ year.year }}
+                    </option>
+                {% endfor %}
+            </select>
+            
+            <select name="sort" form="filter-form" onchange="document.getElementById('filter-form').submit();">
+                <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Top Rated</option>
+                <option value="popularity" {% if selected_sort == 'popularity' %}selected{% endif %}>Most Popular</option>
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest</option>
+                <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest</option>
+                <option value="title" {% if selected_sort == 'title' %}selected{% endif %}>Title</option>
+            </select>
+            
+            <!-- ✅ Hidden form for filters -->
+            <form id="filter-form" method="GET" action="/search/">
+                <input type="hidden" name="q" value="{{ query|default:'' }}">
+            </form>
+        </div>
+        
+        <!-- Results -->
+        {% if movies %}
+            <div class="movies-grid">
+                {% for movie in movies %}
+                <div class="movie-card" onclick="window.location.href='/movie/{{ movie.id }}/'">
+                    <div class="movie-poster">
+                        {% if movie.poster_path %}
+                            <img src="https://image.tmdb.org/t/p/w300{{ movie.poster_path }}" 
+                                 alt="{{ movie.title }}"
+                                 onerror="this.style.display='none'; this.parentElement.innerHTML='<span class=\'fallback\'>🎬</span>'">
+                        {% else %}
+                            <span class="fallback">🎬</span>
+                        {% endif %}
+                    </div>
+                    <div class="movie-info">
+                        <h3 title="{{ movie.title }}">{{ movie.title }}</h3>
+                        <span class="year">
+                            {% if movie.release_date %}
+                                {{ movie.release_date|date:"Y" }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </span>
+                        {% if movie.rating %}
+                            <span class="rating">⭐ {{ movie.rating|floatformat:1 }}/10</span>
+                        {% else %}
+                            <span class="no-rating">No rating</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if movies.has_other_pages %}
+            <div class="pagination">
+                {% if movies.has_previous %}
+                    <a href="?page={{ movies.previous_page_number }}&q={{ query|default:'' }}{% if selected_genre %}&genre={{ selected_genre }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}">← Prev</a>
+                {% else %}
+                    <span class="disabled">← Prev</span>
+                {% endif %}
+                
+                {% for num in movies.paginator.page_range %}
+                    {% if movies.number == num %}
+                        <span class="active">{{ num }}</span>
+                    {% elif num > movies.number|add:'-3' and num < movies.number|add:'3' %}
+                        <a href="?page={{ num }}&q={{ query|default:'' }}{% if selected_genre %}&genre={{ selected_genre }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if movies.has_next %}
+                    <a href="?page={{ movies.next_page_number }}&q={{ query|default:'' }}{% if selected_genre %}&genre={{ selected_genre }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}">Next →</a>
+                {% else %}
+                    <span class="disabled">Next →</span>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+        {% else %}
+            <div class="no-results">
+                <div class="icon">🔍</div>
+                <h2>No movies found</h2>
+                <p>Try searching with different keywords</p>
+            </div>
+        {% endif %}
+        
+        <a href="/" class="back-link">← Back to Home</a>
+    </div>
+</body>
+</html>

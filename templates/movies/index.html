@@ -1,0 +1,652 @@
+<!-- templates/movies/index.html -->
+{% extends 'movies/base.html' %}
+{% load static %}
+
+{% block title %}MovieMeter - Discover, Rate, and Review Movies{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================
+       HERO SECTION - Main banner styling
+       ============================================ */
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 80px 0;
+        margin-bottom: 40px;
+    }
+
+    /* ============================================
+       MOVIE CARD - Hover effect with smooth animation
+       ============================================ */
+    .movie-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        height: 100%;
+        cursor: pointer;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .movie-card:hover {
+        transform: translateY(-8px) scale(1.01);
+        box-shadow: 0 12px 45px var(--shadow-color);
+        border-color: #667eea;
+    }
+
+    /* Card image zoom on hover */
+    .movie-card .card-img-top {
+        border-radius: 12px 12px 0 0;
+        transition: transform 0.4s ease;
+    }
+
+    .movie-card:hover .card-img-top {
+        transform: scale(1.03);
+    }
+
+    /* Card body styling */
+    .movie-card .card-body {
+        background: var(--bg-card);
+        color: var(--text-primary);
+        padding: 12px 15px;
+    }
+
+    /* ============================================
+       STATISTICS CARDS
+       ============================================ */
+    .stat-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px var(--shadow-color);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 25px var(--shadow-color);
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    /* ============================================
+       GENRE TAGS
+       ============================================ */
+    .genre-tag {
+        display: inline-block;
+        padding: 8px 16px;
+        margin: 4px;
+        background: var(--card-hover);
+        border-radius: 20px;
+        text-decoration: none;
+        color: var(--text-primary);
+        transition: background 0.3s ease, transform 0.2s ease, color 0.3s ease;
+        border: 1px solid var(--border-color);
+    }
+
+    .genre-tag:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+        border-color: #667eea;
+    }
+
+    /* ============================================
+       CHART CONTAINER
+       ============================================ */
+    .chart-wrapper {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .chart-wrapper canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* ============================================
+       LOADING SPINNER
+       ============================================ */
+    .loading-spinner {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 250px;
+        flex-direction: column;
+    }
+
+    /* ============================================
+       CARD STYLING
+       ============================================ */
+    .card {
+        box-shadow: 0 2px 10px var(--shadow-color);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--bg-card);
+    }
+
+    .card-header {
+        background: var(--card-hover);
+        font-weight: 600;
+        border-bottom: 1px solid var(--border-color);
+        border-radius: 12px 12px 0 0 !important;
+        color: var(--text-primary);
+    }
+
+    /* ============================================
+       ERROR MESSAGE BOX
+       ============================================ */
+    .error-box {
+        padding: 20px;
+        background: #f8d7da;
+        border-radius: 8px;
+        color: #721c24;
+        text-align: center;
+    }
+
+    /* ============================================
+       BADGE STYLING
+       ============================================ */
+    .badge {
+        font-size: 0.85rem;
+        padding: 5px 12px;
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    footer {
+        margin-top: 60px !important;
+    }
+
+    /* ============================================
+       RESPONSIVE DESIGN - Mobile devices
+       ============================================ */
+    @media (max-width: 768px) {
+        .hero-section {
+            padding: 40px 0;
+        }
+        .hero-section h1 {
+            font-size: 2rem;
+        }
+        .movie-card:hover {
+            transform: translateY(-4px) scale(1.01);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ============================================
+HERO SECTION - Main banner with call to action
+============================================ -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">🎬 Discover Movies</h1>
+        <p class="lead mb-4">Rate your favorite films, write reviews, and find new movies to watch</p>
+        <a href="{% url 'movies:search' %}" class="btn btn-light btn-lg">
+            <i class="bi bi-search"></i> Start Exploring
+        </a>
+    </div>
+</section>
+
+<!-- ============================================
+MAIN CONTENT
+============================================ -->
+<div class="container">
+    <!-- ============================================
+    STATISTICS CARDS - Movie stats overview
+    ============================================ -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="total-movies">{{ stats.total_movies }}</div>
+                <div class="text-muted">Total Movies</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="total-genres">{{ stats.total_genres }}</div>
+                <div class="text-muted">Genres</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number" id="avg-rating">{{ stats.avg_rating|floatformat:1 }}</div>
+                <div class="text-muted">Average Rating</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div class="stat-number">{{ top_rated|length }}</div>
+                <div class="text-muted">Top Rated Movies</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+    CHARTS SECTION - Interactive analytics charts
+    ============================================ -->
+    <h2 class="mb-4">📊 Movie Analytics</h2>
+    <div class="row mb-5">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">⭐ Rating Distribution</div>
+                <div class="card-body">
+                    <div class="chart-wrapper" id="ratingContainer">
+                        <canvas id="ratingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">📅 Movies by Year</div>
+                <div class="card-body">
+                    <div class="chart-wrapper" id="yearlyContainer">
+                        <canvas id="yearlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">🎭 Top Genres</div>
+                <div class="card-body">
+                    <div class="chart-wrapper" id="genreContainer">
+                        <canvas id="genreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">📈 Popularity vs Rating</div>
+                <div class="card-body">
+                    <div class="chart-wrapper" id="scatterContainer">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+    TOP GENRES TAGS - Quick genre filter links
+    ============================================ -->
+    <div class="mb-5">
+        <h3 class="mb-3">🏷️ Top Genres</h3>
+        <div>
+            {% for genre in top_genres %}
+                <a href="{% url 'movies:search' %}?genre={{ genre.id }}" class="genre-tag">
+                    {{ genre.name }} <span class="badge bg-secondary">{{ genre.movie_count }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ============================================
+    TOP RATED MOVIES - Highest rated movies section
+    ============================================ -->
+    <h2 class="mb-4">⭐ Top Rated Movies</h2>
+    <div class="row row-cols-2 row-cols-md-5 g-4 mb-5">
+        {% for movie in top_rated %}
+            <div class="col">
+                <div class="card movie-card" onclick="window.location.href='{% url 'movies:movie_detail' movie.id %}'">
+                    {% if movie.poster_path %}
+                        <img src="https://image.tmdb.org/t/p/w300{{ movie.poster_path }}" 
+                             class="card-img-top" 
+                             alt="{{ movie.title }}" 
+                             style="height: 280px; object-fit: cover;"
+                             onerror="this.src='https://via.placeholder.com/300x280?text=No+Poster'">
+                    {% else %}
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 280px;">
+                            <i class="bi bi-film" style="font-size: 4rem; color: white;"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ movie.title|truncatechars:28 }}</h6>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning text-dark">⭐ {{ movie.rating|floatformat:1 }}</span>
+                            <small class="text-muted">{{ movie.get_year_display }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12"><div class="alert alert-info">No movies found.</div></div>
+        {% endfor %}
+    </div>
+
+    <!-- ============================================
+    MOST POPULAR MOVIES - Popularity based section
+    ============================================ -->
+    <h2 class="mb-4">🔥 Most Popular</h2>
+    <div class="row row-cols-2 row-cols-md-5 g-4 mb-5">
+        {% for movie in most_popular %}
+            <div class="col">
+                <div class="card movie-card" onclick="window.location.href='{% url 'movies:movie_detail' movie.id %}'">
+                    {% if movie.poster_path %}
+                        <img src="https://image.tmdb.org/t/p/w300{{ movie.poster_path }}" 
+                             class="card-img-top" 
+                             alt="{{ movie.title }}" 
+                             style="height: 280px; object-fit: cover;"
+                             onerror="this.src='https://via.placeholder.com/300x280?text=No+Poster'">
+                    {% else %}
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 280px;">
+                            <i class="bi bi-film" style="font-size: 4rem; color: white;"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ movie.title|truncatechars:28 }}</h6>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-info text-dark">👁️ {{ movie.popularity|floatformat:0 }}</span>
+                            <small class="text-muted">{{ movie.get_year_display }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/**
+ * ============================================
+ * MOVIEMETER CHARTS - Main JavaScript
+ * Fetches data from API and renders charts
+ * ============================================
+ */
+
+// Wait for DOM to be fully loaded
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, fetching chart data...');
+
+    // Show loading spinners in all chart containers
+    var wrappers = document.querySelectorAll('.chart-wrapper');
+    for (var i = 0; i < wrappers.length; i++) {
+        wrappers[i].innerHTML = '<div class="loading-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2 text-muted">Loading chart...</p></div>';
+    }
+
+    // Fetch chart data from API endpoint
+    fetch('/api/chart-data/')
+        .then(function(response) {
+            if (!response.ok) {
+                throw new Error('HTTP error! status: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(function(data) {
+            console.log('Data received successfully');
+            renderAllCharts(data);
+        })
+        .catch(function(error) {
+            console.error('Error:', error);
+            var wrappers2 = document.querySelectorAll('.chart-wrapper');
+            for (var j = 0; j < wrappers2.length; j++) {
+                wrappers2[j].innerHTML = '<div class="error-box"><i class="bi bi-exclamation-triangle fs-3"></i><p class="mt-2"><strong>Failed to load chart data</strong></p><p class="small">' + error.message + '</p><button class="btn btn-sm btn-primary mt-2" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> Retry</button></div>';
+            }
+        });
+});
+
+/**
+ * Render all charts using Chart.js
+ */
+function renderAllCharts(data) {
+    try {
+        // ============================================
+        // 1. RATING DISTRIBUTION CHART (Bar Chart)
+        // ============================================
+        var ratingContainer = document.getElementById('ratingContainer');
+        if (ratingContainer) {
+            ratingContainer.innerHTML = '<canvas id="ratingChart"></canvas>';
+            var canvas = document.getElementById('ratingChart');
+            if (canvas) {
+                var ctx = canvas.getContext('2d');
+
+                // Group ratings into buckets (0-1, 1-2, 2-3, etc.)
+                var buckets = {};
+                for (var i = 0; i < data.ratings.labels.length; i++) {
+                    var rating = parseFloat(data.ratings.labels[i]);
+                    var bucket = Math.floor(rating);
+                    var key = bucket + '-' + (bucket + 1);
+                    if (!buckets[key]) {
+                        buckets[key] = 0;
+                    }
+                    buckets[key] += data.ratings.values[i];
+                }
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(buckets),
+                        datasets: [{
+                            label: 'Movies',
+                            data: Object.values(buckets),
+                            backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: 'Rating Distribution', color: '#666' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+                console.log('Rating chart rendered');
+            }
+        }
+
+        // ============================================
+        // 2. YEARLY RELEASES CHART (Line Chart)
+        // ============================================
+        var yearlyContainer = document.getElementById('yearlyContainer');
+        if (yearlyContainer) {
+            yearlyContainer.innerHTML = '<canvas id="yearlyChart"></canvas>';
+            var canvas2 = document.getElementById('yearlyChart');
+            if (canvas2) {
+                var ctx2 = canvas2.getContext('2d');
+
+                // Show last 30 years only for better visualization
+                var labels = data.yearly.labels.slice(-30);
+                var values = data.yearly.values.slice(-30);
+
+                new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Movies',
+                            data: values,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 2,
+                            pointBackgroundColor: 'rgb(54, 162, 235)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: 'Movies Released by Year', color: '#666' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+                console.log('Yearly chart rendered');
+            }
+        }
+
+        // ============================================
+        // 3. TOP GENRES CHART (Pie Chart)
+        // ============================================
+        var genreContainer = document.getElementById('genreContainer');
+        if (genreContainer) {
+            genreContainer.innerHTML = '<canvas id="genreChart"></canvas>';
+            var canvas3 = document.getElementById('genreChart');
+            if (canvas3) {
+                var ctx3 = canvas3.getContext('2d');
+
+                var colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FFB1C1'];
+
+                new Chart(ctx3, {
+                    type: 'pie',
+                    data: {
+                        labels: data.genres.labels,
+                        datasets: [{
+                            data: data.genres.values,
+                            backgroundColor: colors.slice(0, data.genres.labels.length),
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { font: { size: 11 }, padding: 10 }
+                            },
+                            title: { display: true, text: 'Top Genres', color: '#666' }
+                        }
+                    }
+                });
+                console.log('Genre chart rendered');
+            }
+        }
+
+        // ============================================
+        // 4. POPULARITY VS RATING (Scatter Chart)
+        // ============================================
+        var scatterContainer = document.getElementById('scatterContainer');
+        if (scatterContainer) {
+            scatterContainer.innerHTML = '<canvas id="scatterChart"></canvas>';
+            var canvas4 = document.getElementById('scatterChart');
+            if (canvas4) {
+                var ctx4 = canvas4.getContext('2d');
+
+                // Prepare scatter data
+                var scatterData = [];
+                for (var k = 0; k < data.scatter.data.length; k++) {
+                    var movie = data.scatter.data[k];
+                    scatterData.push({
+                        x: movie.popularity,
+                        y: movie.rating,
+                        title: movie.title
+                    });
+                }
+
+                new Chart(ctx4, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Movies',
+                            data: scatterData,
+                            backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                            borderColor: 'rgba(255, 99, 132, 0.8)',
+                            pointRadius: 4,
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: 'Popularity vs Rating', color: '#666' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        var movie = context.raw;
+                                        return movie.title + ' (' + movie.y.toFixed(1) + '⭐)';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: { display: true, text: 'Popularity' },
+                                beginAtZero: true
+                            },
+                            y: {
+                                title: { display: true, text: 'Rating' },
+                                min: 0,
+                                max: 10
+                            }
+                        }
+                    }
+                });
+                console.log('Scatter chart rendered');
+            }
+        }
+
+        // Update statistics with latest data
+        updateStats(data);
+
+    } catch (error) {
+        console.error('Error rendering charts:', error);
+    }
+}
+
+/**
+ * Update the statistics cards with data from API
+ */
+function updateStats(data) {
+    try {
+        // Calculate total movies from rating distribution
+        var total = 0;
+        for (var i = 0; i < data.ratings.values.length; i++) {
+            total += data.ratings.values[i];
+        }
+        var totalEl = document.getElementById('total-movies');
+        if (totalEl) {
+            totalEl.textContent = total.toLocaleString();
+        }
+
+        // Calculate average rating
+        var sum = 0;
+        var count = 0;
+        for (var j = 0; j < data.ratings.labels.length; j++) {
+            sum += parseFloat(data.ratings.labels[j]) * data.ratings.values[j];
+            count += data.ratings.values[j];
+        }
+        var avg = count > 0 ? (sum / count).toFixed(1) : '0.0';
+        var avgEl = document.getElementById('avg-rating');
+        if (avgEl) {
+            avgEl.textContent = avg;
+        }
+
+        console.log('Stats updated: total=' + total + ', avg=' + avg);
+    } catch (e) {
+        console.warn('Stats update error:', e);
+    }
+}
+</script>
+{% endblock %}
